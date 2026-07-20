@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MOSS-VL · OpenMOSS</title>
+<style>
+/* ============================================================
+   MOSS-VL foundation model blog — English version
+   Shares the MOSS-VL-Realtime blog design system so the two
+   posts read as one series. Content adapted from README.md.
+   ============================================================ */
+:root{
+  --plane:#ffffff;
+  --surface:#f4f5f8;
+  --ink:#111418;
+  --ink-2:#4b5563;
+  --muted:#9ca3af;
+  --grid:#e5e7eb;
+  --baseline:#d1d5db;
+  --ring:rgba(17,20,24,0.08);
+  --accent:#10B981;
+  --accent-light:rgba(16, 185, 129, 0.08);
+  --serif: "Inter", system-ui, -apple-system, "Segoe UI", "PingFang SC", "Noto Sans CJK SC", "Source Han Sans SC", "Microsoft YaHei", sans-serif;
+  --sans: "Inter", system-ui, -apple-system, "Segoe UI", "PingFang SC", "Noto Sans CJK SC", "Source Han Sans SC", "Microsoft YaHei", sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Noto Sans Mono CJK SC", monospace;
+  --col:68rem;
+  --wide:68rem;
+  --xwide:68rem;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--plane);color:var(--ink);font-family:var(--serif);
+     font-size:1.0625rem;line-height:1.78;-webkit-font-smoothing:antialiased}
+
+/* ---------- layout helpers ---------- */
+.col{max-width:var(--col);margin:0 auto;padding:0 1.5rem}
+.wide{max-width:var(--wide);margin:0 auto;padding:0 1.5rem}
+section{padding:5.5rem 0 1rem}
+.eyebrow{font-family:var(--sans);font-size:.78rem;font-weight:600;
+  letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.eyebrow .n{color:var(--muted);margin-right:.6em}
+h1{font-size:clamp(2.3rem,5.4vw,3.6rem);line-height:1.12;font-weight:500;
+   letter-spacing:-.015em;margin:.9rem 0 1.4rem}
+h2{font-size:clamp(1.6rem,3.4vw,2.15rem);line-height:1.22;font-weight:500;
+   letter-spacing:-.01em;margin:.7rem 0 1.6rem}
+h3{font-family:var(--sans);font-size:1rem;font-weight:650;margin:2.2rem 0 .6rem}
+p{margin:0 0 1.35rem;color:var(--ink)}
+p.lede{font-size:1.22rem;line-height:1.65;color:var(--ink-2)}
+ul,ol{margin:0 0 1.35rem;padding-left:1.3rem}
+li{margin:.35rem 0;color:var(--ink)}
+strong,b{font-weight:650}
+hr.rule{border:0;border-top:1px solid var(--grid);max-width:var(--col);
+  margin:4.5rem auto 0}
+code{font-family:var(--mono);font-size:.85em;background:var(--surface);
+  border:1px solid var(--grid);border-radius:5px;padding:.05em .35em}
+a.inline{color:var(--accent);text-decoration:none}
+a.inline:hover{text-decoration:underline}
+
+/* ---------- modern sticky nav ---------- */
+.sticky-nav{position:sticky;top:0;z-index:100;background:rgba(255,255,255,.85);
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--grid);padding:.8rem 1.5rem;max-width:none}
+.sticky-nav .nav-content{max-width:var(--wide);margin:0 auto;display:flex;
+  align-items:center;justify-content:space-between}
+.sticky-nav .wordmark{font-family:var(--sans);font-weight:700;letter-spacing:.02em;
+  font-size:1rem;color:var(--ink)}
+.sticky-nav .wordmark span{color:var(--muted);font-weight:500}
+.sticky-nav .nav-links{display:flex;gap:1.5rem;align-items:center;
+  font-family:var(--sans);font-size:.85rem;font-weight:500}
+.sticky-nav .nav-links a{color:var(--ink-2);text-decoration:none;transition:color .2s}
+.sticky-nav .nav-links a:hover{color:var(--accent)}
+.sticky-nav .lang{color:var(--muted);font-size:.8rem;
+  margin-left:1rem;padding-left:1rem;border-left:1px solid var(--grid)}
+.sticky-nav .lang b{color:var(--ink)}
+
+/* ---------- series switcher (segmented) ---------- */
+.series-nav{border-bottom:1px solid var(--grid);background:var(--plane)}
+.series-nav .si{max-width:var(--wide);margin:0 auto;padding:.55rem 1.5rem;
+  display:flex;align-items:center;gap:.85rem;flex-wrap:wrap;font-family:var(--sans)}
+.series-nav .sk{font-size:.68rem;font-weight:700;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--muted)}
+.series-seg{display:inline-flex;padding:3px;gap:2px;border:1px solid var(--grid);
+  border-radius:99px;background:var(--surface)}
+.series-seg a{display:inline-flex;align-items:center;text-decoration:none;white-space:nowrap;
+  font-size:.82rem;font-weight:550;color:var(--ink-2);padding:.36rem 1.05rem;
+  border-radius:99px;transition:color .2s,background .2s}
+.series-seg a:hover{color:var(--ink)}
+.series-seg a.active{background:var(--accent);color:#fff;box-shadow:0 1px 3px rgba(16,185,129,.35)}
+@media(max-width:560px){.series-seg{display:flex;width:100%}.series-seg a{flex:1;justify-content:center}}
+
+/* ---------- hero ---------- */
+header.hero{padding:4rem 0 2.5rem}
+.hero .logo-wrap{text-align:center;margin-bottom:1.5rem}
+.hero .logo-wrap img{width:230px;max-width:60%;height:auto}
+.hero .lede b{color:var(--ink)}
+
+/* ---------- toc pills ---------- */
+.toc-pills{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:1.8rem;align-items:center}
+.toc-pills a{padding:.4rem 1.1rem;border-radius:99px;border:1px solid var(--grid);
+  color:var(--ink-2);text-decoration:none;font-size:.85rem;font-weight:500;
+  background:var(--surface);transition:all .25s ease;font-family:var(--sans)}
+.toc-pills a:hover{background:var(--accent);color:#fff;border-color:var(--accent);
+  box-shadow:0 4px 12px var(--accent-light);transform:translateY(-1px)}
+.toc-pills .k{font-size:.75rem;color:var(--muted);font-weight:700;letter-spacing:.1em;
+  text-transform:uppercase;margin-right:.5rem}
+
+/* ---------- core features ---------- */
+.core-features{display:grid;grid-template-columns:repeat(3,1fr);gap:3rem;margin-top:3rem}
+.core-feature-block{display:flex;flex-direction:column;align-items:flex-start}
+.core-feature-icon{font-size:2rem;margin-bottom:.9rem}
+.core-feature-title{font-size:1.3rem;font-weight:650;color:var(--ink);margin-bottom:.8rem;
+  font-family:var(--sans);letter-spacing:-.02em}
+.core-feature-desc{font-size:1rem;color:var(--ink-2);line-height:1.6;margin:0;font-family:var(--sans)}
+@media(max-width:860px){.core-features{grid-template-columns:1fr;gap:2.2rem}}
+
+/* ---------- callout ---------- */
+.callout{background:var(--surface);border:1px solid var(--grid);border-left:3px solid var(--accent);
+  border-radius:8px;padding:1.3rem 1.5rem;margin:2.2rem auto;font-size:.98rem;max-width:var(--col)}
+.callout .k{font-family:var(--sans);font-size:.75rem;font-weight:700;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--accent);display:block;margin-bottom:.5rem}
+.callout ul{list-style:none;margin:0;padding:0}
+.callout li{padding:.22rem 0;color:var(--ink-2)}
+.callout li b{color:var(--ink);font-weight:600}
+
+/* ---------- figures ---------- */
+figure.fig-img{margin:2.4rem auto;text-align:center;max-width:var(--wide);padding:0 1.5rem}
+figure.fig-img img{max-width:100%;height:auto;border:1px solid var(--grid);
+  border-radius:10px;background:var(--plane)}
+figure.fig-img.plain img{border:0;background:transparent}
+figure.fig-img figcaption{font-family:var(--sans);font-size:.8rem;color:var(--muted);
+  margin:.9rem auto 0;line-height:1.55;max-width:52rem}
+figure.fig-img figcaption b{color:var(--ink-2)}
+
+/* ---------- code ---------- */
+pre.code{font-family:var(--mono);font-size:.8rem;line-height:1.7;color:var(--ink);
+  background:var(--surface);border:1px solid var(--grid);border-radius:10px;
+  padding:1.1rem 1.3rem;overflow-x:auto;margin:1.4rem auto;max-width:var(--col);white-space:pre}
+pre.code .tok{color:var(--accent);font-weight:600}
+pre.code .cmt{color:var(--muted)}
+details.code-details{margin:1.4rem auto;max-width:var(--col);border:1px solid var(--grid);
+  border-radius:10px;background:var(--surface);overflow:hidden}
+details.code-details summary{cursor:pointer;padding:.85rem 1.2rem;font-family:var(--sans);
+  font-size:.9rem;font-weight:600;color:var(--ink);list-style:none}
+details.code-details summary::-webkit-details-marker{display:none}
+details.code-details summary::before{content:"▸ ";color:var(--accent)}
+details.code-details[open] summary::before{content:"▾ "}
+details.code-details pre.code{margin:0;border:0;border-top:1px solid var(--grid);border-radius:0}
+
+/* ---------- tables ---------- */
+.tbl-wrap{max-width:var(--col);margin:1.4rem auto;overflow-x:auto}
+.dtable{width:100%;border-collapse:collapse;font-family:var(--sans);font-size:.9rem}
+.dtable th,.dtable td{text-align:left;padding:.7rem .9rem;border-bottom:1px solid var(--grid)}
+.dtable th{font-size:.74rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:650}
+.dtable td{color:var(--ink-2)}
+.dtable td b{color:var(--ink)}
+.dtable a{color:var(--accent);text-decoration:none;font-weight:600}
+.dtable a:hover{text-decoration:underline}
+
+/* ---------- training stage grid ---------- */
+.stage-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:1.4rem;margin:2rem auto;max-width:var(--col)}
+.stage-card{background:var(--surface);border:1px solid var(--grid);border-radius:12px;padding:1.4rem 1.5rem}
+.stage-card .st-n{font-family:var(--sans);font-size:.72rem;font-weight:700;letter-spacing:.1em;color:var(--accent)}
+.stage-card .st-t{font-family:var(--sans);font-size:1.05rem;font-weight:650;margin:.3rem 0 .6rem}
+.stage-card p{font-size:.92rem;color:var(--ink-2);margin:0}
+@media(max-width:760px){.stage-grid{grid-template-columns:1fr}}
+
+/* ---------- eval highlight cards ---------- */
+.hl-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:1.2rem;margin:2rem auto;max-width:var(--col)}
+.hl-card{background:var(--surface);border:1px solid var(--grid);border-radius:12px;padding:1.4rem 1.5rem}
+.hl-card .hl-t{font-family:var(--sans);font-size:1rem;font-weight:650;color:var(--ink);margin-bottom:.5rem}
+.hl-card .hl-d{font-size:.92rem;color:var(--ink-2);line-height:1.6;font-family:var(--sans)}
+.hl-card .hl-d b{color:var(--accent);font-weight:700}
+@media(max-width:760px){.hl-grid{grid-template-columns:1fr}}
+
+/* ---------- cards (download / links) ---------- */
+.cards{max-width:var(--wide);margin:2rem auto 0;padding:0 1.5rem;
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:1rem;font-family:var(--sans)}
+.card{background:var(--surface);border:1px solid var(--grid);border-radius:10px;
+  padding:1.2rem 1.3rem;text-decoration:none;color:var(--ink);transition:border-color .2s}
+.card:hover{border-color:var(--accent)}
+.card .ct{font-weight:650;font-size:.95rem;margin-bottom:.35rem}
+.card .cd{font-size:.8rem;color:var(--muted);line-height:1.5}
+
+/* ---------- news ---------- */
+.news{max-width:var(--col);margin:1.4rem auto 0;list-style:none;padding:0;font-family:var(--sans);font-size:.92rem}
+.news li{padding:.5rem 0;border-top:1px solid var(--grid);color:var(--ink-2);display:flex;gap:1rem}
+.news li:first-child{border-top:0}
+.news li .dt{font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap;font-weight:600;min-width:6.5rem}
+
+/* ---------- roadmap ---------- */
+.roadmap{display:grid;grid-template-columns:1fr 1fr;gap:2rem;margin:1.6rem auto 0;max-width:var(--col);font-family:var(--sans)}
+.roadmap h3{margin-top:0}
+.roadmap ul{list-style:none;padding:0;margin:0}
+.roadmap li{padding:.4rem 0;color:var(--ink-2);font-size:.95rem}
+.roadmap li b{color:var(--ink);font-weight:600}
+@media(max-width:760px){.roadmap{grid-template-columns:1fr;gap:1rem}}
+
+/* ---------- demo videos ---------- */
+.demo-videos{max-width:var(--wide);margin:2rem auto 0;padding:0 1.5rem;
+  display:grid;grid-template-columns:1fr 1fr;gap:1.4rem}
+.demo-videos video{width:100%;display:block;border-radius:10px;background:#000;border:1px solid var(--grid)}
+@media(max-width:760px){.demo-videos{grid-template-columns:1fr}}
+
+/* ---------- citation ---------- */
+.cite{max-width:var(--col);margin:1.6rem auto 0;padding:0 1.5rem}
+.cite pre{font-family:var(--mono);font-size:.75rem;line-height:1.7;color:var(--ink-2);
+  background:var(--surface);border:1px solid var(--grid);border-radius:10px;
+  padding:1.1rem 1.3rem;overflow-x:auto;white-space:pre}
+
+/* ---------- footer ---------- */
+footer{max-width:var(--wide);margin:5rem auto 0;padding:2rem 1.5rem 3rem;
+  border-top:1px solid var(--grid);display:flex;justify-content:space-between;
+  flex-wrap:wrap;gap:1rem;font-family:var(--sans);font-size:.8rem;color:var(--muted)}
+
+/* ---------- reveal on scroll ---------- */
+.fx{opacity:0;transform:translateY(14px);transition:opacity .7s ease,transform .7s ease}
+.fx.in-view{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){.fx{opacity:1;transform:none;transition:none}}
+</style>
+</head>
+<body>
+
+<nav class="sticky-nav">
+  <div class="nav-content">
+    <div class="wordmark">OpenMOSS <span>/ MOSS-VL</span></div>
+    <div class="nav-links">
+      <a href="#s-arch">Architecture</a>
+      <a href="#s-train">Training</a>
+      <a href="#s-eval">Evaluation</a>
+      <a href="#s-start">Get Started</a>
+      <div style="width:1px;height:14px;background:var(--grid);margin:0 .5rem;"></div>
+      <a href="https://github.com/OpenMOSS/MOSS-VL">GitHub</a>
+      <a href="https://OpenMOSS.github.io/MOSS-VL-Demo/#/">Demo</a>
+      <span class="lang"><b>EN</b> | <a href="moss-vl_zh.html">中文</a></span>
+    </div>
+  </div>
+</nav>
+
+<!-- ================= SERIES SWITCHER ================= -->
+<div class="series-nav">
+  <div class="si">
+    <div class="series-seg">
+      <a href="index.html">MOSS-VL-Realtime</a>
+      <a href="moss-vl.html" class="active">MOSS-VL Foundation</a>
+    </div>
+  </div>
+</div>
+
+<!-- ================= HERO ================= -->
+<header class="hero">
+  <div class="col fx">
+    <div class="logo-wrap"><img src="assets/logo.png" alt="MOSS-VL"></div>
+    <h1>MOSS-VL: A Multimodal Foundation for Video Understanding</h1>
+    <p class="lede"><b>MOSS-VL</b> is the core multimodal model series in the OpenMOSS ecosystem, dedicated to pushing the frontier of visual understanding. To tackle the challenges inherent to video understanding, our technical roadmap pursues a systematic scaling strategy along three key dimensions.</p>
+
+    <div class="core-features">
+      <div class="core-feature-block">
+        <div class="core-feature-title">Data Scaling</div>
+        <p class="core-feature-desc">Building large-scale, high-quality multimodal datasets to drive strong generalization.</p>
+      </div>
+      <div class="core-feature-block">
+        <div class="core-feature-title">Parameter Scaling</div>
+        <p class="core-feature-desc">Growing model capacity to precisely capture complex vision–language associations.</p>
+      </div>
+      <div class="core-feature-block">
+        <div class="core-feature-title">Context Scaling</div>
+        <p class="core-feature-desc">Extending the temporal horizon to enable deep reasoning over long-form videos.</p>
+      </div>
+    </div>
+
+    <div class="toc-pills">
+      <span class="k">Contents</span>
+      <a href="#s-arch">Architecture</a>
+      <a href="#s-timestamp">Absolute Timestamps</a>
+      <a href="#s-xrope">XRoPE</a>
+      <a href="#s-demo">Demos</a>
+      <a href="#s-train">Training</a>
+      <a href="#s-eval">Evaluation</a>
+      <a href="#s-start">Quick Start</a>
+      <a href="#s-download">Download</a>
+      <a href="#s-roadmap">Roadmap</a>
+    </div>
+  </div>
+</header>
+
+<!-- ================= 01 ARCHITECTURE ================= -->
+<section id="s-arch">
+  <div class="col fx">
+    <div class="eyebrow"><span class="n">01</span> Architecture</div>
+    <h2>Decoupling Visual Encoding from Cognitive Reasoning</h2>
+    <p><b>MOSS-VL</b> adopts a cross-attention-based architecture that <b>decouples visual encoding from cognitive reasoning</b>. This design dramatically reduces latency, enabling immediate responses to dynamic video streams. With <b>native support for interleaved modalities</b>, the model handles complex image and video sequences in a unified pipeline, free of heavyweight preprocessing.</p>
+  </div>
+  <figure class="fig-img fx">
+    <img src="assets/mossvl-framework.png" alt="MOSS-VL overall architecture" style="width:100%">
+    <figcaption><b>Figure 1:</b> Overall architecture of MOSS-VL.</figcaption>
+  </figure>
+</section>
+
+<hr class="rule">
+
+<!-- ================= TIMESTAMP ================= -->
+<section id="s-timestamp">
+  <div class="col fx">
+    <div class="eyebrow"><span class="n">02</span> Absolute Timestamps</div>
+    <h2>Anchoring Reasoning to a Precise Time Reference</h2>
+    <p>To ensure the model precisely perceives the pace and duration of events, <b>MOSS-VL</b> injects an <b>absolute timestamp</b> into every sampled frame, anchoring the reasoning process to a <b>precise temporal reference</b>.</p>
+    <h3>Input Representation</h3>
+  </div>
+  <figure class="fig-img fx">
+    <img src="assets/timestamp_input.gif" alt="Timestamped sequence input illustration" style="width:90%">
+    <figcaption><b>Figure 2:</b> Illustration of video sequence input with timestamps.</figcaption>
+  </figure>
+  <div class="col fx">
+    <p><b>Precise time markers</b> are interleaved throughout each video. Every timestamp is wrapped in <b>dedicated special tokens</b> (<code>&lt;|time_start|&gt;</code> … <code>&lt;|time_end|&gt;</code>), explicitly anchoring the <b>temporal position</b> of every visual frame:</p>
+  </div>
+<pre class="code"><span class="tok">&lt;|im_start|&gt;&lt;|vision_start|&gt;</span>
+<span class="tok">&lt;|time_start|&gt;</span>0.0 seconds<span class="tok">&lt;|time_end|&gt;&lt;|image_pad|&gt;</span>
+<span class="tok">&lt;|time_start|&gt;</span>1.2 seconds<span class="tok">&lt;|time_end|&gt;&lt;|image_pad|&gt;</span>
+<span class="tok">&lt;|time_start|&gt;</span>2.3 seconds<span class="tok">&lt;|time_end|&gt;&lt;|image_pad|&gt;</span>
+...
+<span class="tok">&lt;|vision_end|&gt;</span>The video shows a dynamic scene with continuous motion...<span class="tok">&lt;|im_end|&gt;</span></pre>
+  <div class="callout fx">
+    <span class="k">Design Rationale</span>
+    <ul>
+      <li><b>Variable frame-rate adaptation:</b> Explicit timestamps let the model handle non-uniform sampling rates without losing temporal context.</li>
+      <li><b>Precise action grounding:</b> Introducing an absolute time axis enables fine-grained action localization, anchoring every response to exact temporal coordinates.</li>
+      <li><b>Motion dynamics analysis:</b> With time intervals (<code>dt</code>) available, the model can reason about the physics of motion, yielding accurate estimates of speed, acceleration, and trajectories.</li>
+    </ul>
+  </div>
+</section>
+
+<hr class="rule">
+
+<!-- ================= XROPE ================= -->
+<section id="s-xrope">
+  <div class="col fx">
+    <div class="eyebrow"><span class="n">03</span> Cross-Attention Rotary Position Embedding</div>
+    <h2>XRoPE: A Unified 3D Spatio-Temporal Coordinate Space</h2>
+    <p>MOSS-VL employs a <b>Cross-attention Rotary Position Embedding (XRoPE)</b> tailored to its cross-attention-based vision–language architecture. This mechanism maps text tokens and video patches into a unified 3D coordinate space defined by time (t), height (h), and width (w).</p>
+  </div>
+  <figure class="fig-img fx">
+    <img src="assets/3d-rope.png" alt="MOSS-VL XRoPE architecture illustration" style="width:80%">
+    <figcaption><b>Figure 3:</b> The MOSS-VL architecture equipped with cross-attention RoPE (XRoPE).</figcaption>
+  </figure>
+  <div class="col fx">
+    <p>To optimize cross-modal alignment, <b>XRoPE</b> is injected into the vision-side <b>Keys (K)</b> to strengthen positional awareness while leaving the <b>Values (V)</b> untouched, preserving feature fidelity. Meanwhile, XRoPE is applied to the text-side <b>Queries (Q)</b>, allowing the model to retrieve information from any spatio-temporal region through direct coordinate alignment.</p>
+  </div>
+  <div class="callout fx">
+    <span class="k">Key Benefits</span>
+    <ul>
+      <li><b>Unified modality modeling</b> — By expressing time as a dimension shared between language and video, XRoPE enables seamless, coherent video–text reasoning within a single coordinate system.</li>
+      <li><b>Precise spatio-temporal anchoring</b> — Aligned (t, h, w) coordinates give the model the ability to localize small objects and momentary actions in 3D video space, down to individual patches and instants.</li>
+      <li><b>Dynamic input support</b> — The 3D grid natively accommodates arbitrary aspect ratios and resolutions, with no fixed-length padding or rigid input constraints.</li>
+    </ul>
+  </div>
+</section>
+
+<hr class="rule">
+
+<!-- ================= DEMO ================= -->
+<section id="s-demo">
+  <div class="col fx">
+    <div class="eyebrow"><span class="n">04</span> Demos</div>
+    <h2>Capabilities at a Glance</h2>
+    <p>Below are inference examples of MOSS-VL on real video inputs. For more examples, visit our <a class="inline" href="https://OpenMOSS.github.io/MOSS-VL-Demo/#/">interactive demo page</a>, or try it online in the <a class="inline" href="https://huggingface.co/spaces/OpenMOSS-Team/MOSS-VL">HuggingFace Space</a>.</p>
+  </div>
+  <div class="demo-videos fx">
+    <video src="https://gist.github.com/user-attachments/assets/66406aaa-f09f-412c-87b1-97753895ef1f" controls playsinline></video>
+    <video src="https://gist.github.com/user-attachments/assets/d1ccae33-472f-4d92-96c4-fb6253b07189" controls playsinline></video>
+  </div>
+</section>
+
+<hr class="rule">
+
+<!-- ================= TRAINING ================= -->
+<section id="s-train">
+  <div class="col fx">
+    <div class="eyebrow"><span class="n">05</span> Training</div>
+    <h2>Building Multimodal Capability Step by Step</h2>
+    <p>MOSS-VL follows a multi-stage training approach that builds multimodal capability progressively.</p>
+  </div>
+  <figure class="fig-img fx">
+    <img src="assets/total_data_distribution.png" alt="MOSS-VL overall training data distribution" style="width:80%">
+    <figcaption><b>Figure 4:</b> Overall training data distribution of MOSS-VL.</figcaption>
+  </figure>
+
+  <div class="col fx">
+    <h3>Pre-Training (PT)</h3>
+    <p>MOSS-VL builds multimodal capability from scratch through a systematic <b>four-stage pre-training</b> pipeline:</p>
+  </div>
+  <div class="stage-grid fx">
+    <div class="stage-card">
+      <div class="st-n">STAGE 1</div>
+      <div class="st-t">Vision–Language Alignment</div>
+      <p>Establishes the initial bridge between visual features and the language space. Training on large-scale image–text pairs teaches the model to associate visual concepts with their textual descriptions, while cultivating basic OCR ability to read text in images.</p>
+    </div>
+    <div class="stage-card">
+      <div class="st-n">STAGE 2</div>
+      <div class="st-t">Large-Scale Multimodal Pre-Training</div>
+      <p>Expands the model's exposure to a massive, diverse multimodal corpus, broadening its grasp of world knowledge and complex scenes, and laying a solid foundation for general intelligence and high-resolution perception. Short video clips are also introduced at this stage to seed video understanding.</p>
+    </div>
+    <div class="stage-card">
+      <div class="st-n">STAGE 3</div>
+      <div class="st-t">High-Quality Multimodal Pre-Training</div>
+      <p>Comprehensively raises model quality by training on abundant high-quality perception, understanding, and reasoning data. This stage combines fine-grained image perception, complex multi-image understanding, and high-fidelity video reasoning, strengthening the model's ability to capture intricate visual details and temporal relations.</p>
+    </div>
+    <div class="stage-card">
+      <div class="st-n">STAGE 4</div>
+      <div class="st-t">Annealing &amp; Long-Context Extrapolation</div>
+      <p>Extends the model's horizon to long-video understanding, while a carefully designed annealing strategy trains on curated top-tier multimodal data to push final performance to its peak.</p>
+    </div>
+  </div>
+
+  <div class="col fx">
+    <h3>Supervised Fine-Tuning (SFT)</h3>
+    <p>On top of the pre-trained model, <b>MOSS-VL</b> is further refined through <b>supervised fine-tuning (SFT)</b> to align with human intent and fully unlock its interactive and instruction-following capabilities.</p>
+  </div>
+  <figure class="fig-img fx">
+    <img src="assets/SFT.png" alt="MOSS-VL SFT data composition" style="width:52%">
+    <figcaption><b>Figure 5:</b> SFT data composition of MOSS-VL.</figcaption>
+  </figure>
+
+  <div class="callout fx">
+    <span class="k">RLHF</span>
+    <ul>
+      <li>MOSS-VL is currently undergoing RLHF training. Stay tuned for future updates.</li>
+    </ul>
+  </div>
+</section>
+
+<hr class="rule">
+
+<!-- ================= EVAL ================= -->
+<section id="s-eval">
+  <div class="col fx">
+    <div class="eyebrow"><span class="n">06</span> Evaluation</div>
+    <h2>A Balanced and Comprehensive Capability Profile</h2>
+    <p>We evaluated MOSS-VL comprehensively across four key dimensions: multimodal perception, multimodal reasoning, document / OCR, and video understanding. The results show that MOSS-VL delivers excellent performance, standing out in <b>general multimodal perception</b> and <b>complex video analysis</b>.</p>
+    <h3>Overall Performance</h3>
+    <p>The figure below aggregates benchmark scores on a 0–100 scale. Overall, <b>MOSS-VL</b> consistently ranks first or second against industry-leading baselines such as Qwen2.5-VL and Qwen3-VL.</p>
+  </div>
+  <figure class="fig-img fx">
+    <img src="assets/MOSS-VL-Benchmark.png" alt="MOSS-VL benchmark comparison" style="width:90%">
+    <figcaption><b>Figure 6:</b> Detailed benchmark comparison between MOSS-VL and the Qwen series.</figcaption>
+  </figure>
+
+  <div class="col fx"><h3>Highlights</h3></div>
+  <div class="hl-grid fx">
+    <div class="hl-card">
+      <div class="hl-t">Leading Video Intelligence</div>
+      <div class="hl-d">Scores a high <b>65.8</b> on the video understanding dimension, clearly surpassing Qwen3-VL (+2pts). Demonstrates strong temporal consistency and action recognition on benchmarks such as VideoMME, MLVU, EgoSchema, and VSI-bench (<b>leading Qwen3-VL-8B-Instruct by 8.3 points</b>).</div>
+    </div>
+    <div class="hl-card">
+      <div class="hl-t">Excellent Multimodal Perception</div>
+      <div class="hl-d">Shows outstanding general image–text understanding, with notable fine-grained object recognition and spatial reasoning on evaluations such as BLINK and MMBench.</div>
+    </div>
+    <div class="hl-card">
+      <div class="hl-t">Robust Visual Reasoning</div>
+      <div class="hl-d">Remains highly competitive with the latest Qwen releases on complex reasoning tasks such as CVBench and VisuLogic.</div>
+    </div>
+    <div class="hl-card">
+      <div class="hl-t">Reliable Document Understanding</div>
+      <div class="hl-d">Although optimized primarily for general perception and video capability, the model still achieves <b>83.9</b> on OCR and document analysis, ensuring dependable text extraction and structured information processing.</div>
+    </div>
+  </div>
+
+  <div class="col fx">
+    <h3>Evaluation Analysis</h3>
+    <p>The figure below visualizes MOSS-VL's balanced and comprehensive capability profile across 30+ specialized benchmarks. As shown by the solid blue region, MOSS-VL achieves the broadest overall coverage, with pronounced advantages in the <b>video understanding</b> and <b>multimodal perception</b> quadrants.</p>
+  </div>
+  <figure class="fig-img fx">
+    <img src="assets/radar.png" alt="MOSS-VL evaluation radar chart" style="width:600px">
+    <figcaption><b>Figure 7:</b> Evaluation analysis of MOSS-VL.</figcaption>
+  </figure>
+</section>
+
+<hr class="rule">
+
+<!-- ================= QUICK START ================= -->
+<section id="s-start">
+  <div class="col fx">
+    <div class="eyebrow"><span class="n">07</span> Quick Start</div>
+    <h2>Environment Setup &amp; Inference</h2>
+    <h3>Environment Setup</h3>
+  </div>
+<pre class="code">conda create -n moss_vl python=3.12 pip -y
+conda activate moss_vl
+pip install -i https://pypi.org/simple --no-build-isolation -r requirements.txt</pre>
+
+  <div class="col fx">
+    <h3>Model Inference</h3>
+    <p>For more ready-to-run inference examples and demo assets, see <code>inference/README.md</code>. Inference supports full-modality offline queries, including text-only, single-image, multi-image, single-video, multi-video, and interleaved image–video inputs via the <code>messages</code> format.</p>
+  </div>
+
+  <details class="code-details">
+    <summary>Single-query inference with <code>offline_generate</code></summary>
+<pre class="code">import queue
+import threading
+import torch
+from transformers import AutoModelForCausalLM, AutoProcessor
+
+checkpoint = "/path/to/dummy-checkpoint"
+
+processor = AutoProcessor.from_pretrained(
+    checkpoint,
+    trust_remote_code=True,
+    frame_extract_num_threads=1,
+)
+model = AutoModelForCausalLM.from_pretrained(
+    checkpoint,
+    trust_remote_code=True,
+    device_map="auto",
+    torch_dtype=torch.bfloat16,
+    attn_implementation="flash_attention_2",
+)
+
+query = {
+    "messages": [
+        {
+            "role": "user",
+            "content": [
+                {"type": "image", "image": "path/to/example.jpg"},
+                {"type": "text", "text": "Describe this image."},
+            ],
+        }
+    ],
+    "media_kwargs": {},
+    "generate_kwargs": {
+        "max_new_tokens": 256,
+        "do_sample": False,
+        "vision_chunked_length": 64,
+    },
+}
+
+input_queue = queue.Queue()
+output_queue = queue.Queue()
+worker = threading.Thread(
+    target=model.offline_generate,
+    args=(processor, input_queue, output_queue),
+    kwargs={"vision_chunked_length": 64},
+    daemon=True,
+)
+worker.start()
+
+input_queue.put(query)
+text_chunks = []
+while True:
+    item = output_queue.get()
+    if item in {"&lt;|round_start|&gt;"}:
+        continue
+    if item == "&lt;|round_end|&gt;":
+        break
+    text_chunks.append(item)
+
+print("".join(text_chunks))
+
+input_queue.put({"stop_offline_generate": True})
+worker.join()</pre>
+  </details>
+
+  <div class="col fx">
+    <p>For simple batch offline inference, you can also use <code>offline_batch_generate</code> directly:</p>
+  </div>
+
+  <details class="code-details">
+    <summary>Batch inference with <code>offline_batch_generate</code></summary>
+<pre class="code">import torch
+from transformers import AutoModelForCausalLM, AutoProcessor
+
+checkpoint = "/path/to/dummy-checkpoint"
+
+processor = AutoProcessor.from_pretrained(
+    checkpoint,
+    trust_remote_code=True,
+    frame_extract_num_threads=1,
+)
+model = AutoModelForCausalLM.from_pretrained(
+    checkpoint,
+    trust_remote_code=True,
+    device_map="auto",
+    torch_dtype=torch.bfloat16,
+    attn_implementation="flash_attention_2",
+)
+
+queries = [
+    {
+        "messages": [
+            {
+                "role": "user",
+                "content": [{"type": "text", "text": "Describe sample A."}],
+            }
+        ],
+        "media_kwargs": {},
+        "generate_kwargs": {"max_new_tokens": 256, "do_sample": False},
+    },
+    {
+        "messages": [
+            {
+                "role": "user",
+                "content": [{"type": "text", "text": "Describe sample B."}],
+            }
+        ],
+        "media_kwargs": {},
+        "generate_kwargs": {"max_new_tokens": 256, "do_sample": False},
+    },
+]
+
+with torch.no_grad():
+    result = model.offline_batch_generate(
+        processor,
+        queries,
+        vision_chunked_length=64,
+    )
+
+texts = [item["text"] for item in result["results"]]
+print(texts)</pre>
+  </details>
+
+  <div class="col fx">
+    <h3>Fine-Tuning</h3>
+    <p>We provide a lightweight SFT fine-tuning framework built on HuggingFace <code>transformers.Trainer</code>, supporting both full-parameter training and LoRA, with independent control over whether the vision encoder, language model, and LM head participate in training.</p>
+  </div>
+<pre class="code"><span class="cmt"># Full-parameter SFT (vision encoder frozen by default)</span>
+bash mossvl_finetune/scripts/run_sft.sh
+
+<span class="cmt"># LoRA SFT</span>
+pip install -i https://pypi.org/simple peft
+bash mossvl_finetune/scripts/run_sft_lora.sh</pre>
+  <div class="col fx">
+    <p>Training data uses a JSON structure compatible with the inference query format, requiring only an extra <code>response</code> field:</p>
+  </div>
+<pre class="code">[
+  {
+    "prompt": "Describe this image.",
+    "response": "A beautiful landscape painting surrounded by mountains.",
+    "images": ["path/to/image.jpg"],
+    "videos": []
+  }
+]</pre>
+  <div class="col fx">
+    <p>Multi-turn dialogue formats are also supported; see <code>mossvl_finetune/README.md</code> for full documentation.</p>
+  </div>
+</section>
+
+<hr class="rule">
+
+<!-- ================= DOWNLOAD ================= -->
+<section id="s-download">
+  <div class="col fx">
+    <div class="eyebrow"><span class="n">08</span> Download &amp; Deployment</div>
+    <h2>Open Weights</h2>
+  </div>
+  <div class="tbl-wrap fx">
+    <table class="dtable">
+      <thead>
+        <tr><th>Model</th><th>🤗 Download</th><th>🤖 ModelScope</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><b>MOSS-VL-Base-0408</b></td>
+          <td><a href="https://huggingface.co/OpenMOSS-Team/MOSS-VL-Base-0408">HuggingFace</a></td>
+          <td><a href="https://modelscope.cn/models/openmoss/MOSS-VL-Base-0408">ModelScope</a></td>
+        </tr>
+        <tr>
+          <td><b>MOSS-VL-Instruct-0408</b></td>
+          <td><a href="https://huggingface.co/OpenMOSS-Team/MOSS-VL-Instruct-0408">HuggingFace</a></td>
+          <td><a href="https://modelscope.cn/models/openmoss/MOSS-VL-Instruct-0408">ModelScope</a></td>
+        </tr>
+        <tr>
+          <td><b>MOSS-VL-Base-0708</b></td>
+          <td><a href="https://huggingface.co/OpenMOSS-Team/MOSS-VL-Base-0708">HuggingFace</a></td>
+          <td><a href="https://modelscope.cn/models/openmoss/MOSS-VL-Base-0708">ModelScope</a></td>
+        </tr>
+        <tr>
+          <td><b>MOSS-VL-Instruct-0708</b></td>
+          <td><a href="https://huggingface.co/OpenMOSS-Team/MOSS-VL-Instruct-0708">HuggingFace</a></td>
+          <td><a href="https://modelscope.cn/models/openmoss/MOSS-VL-Instruct-0708">ModelScope</a></td>
+        </tr>
+        <tr>
+          <td><b>MOSS-VL-Realtime</b></td>
+          <td><a href="https://huggingface.co/OpenMOSS-Team/MOSS-VL-Realtime">HuggingFace</a></td>
+          <td><a href="https://modelscope.cn/models/openmoss/MOSS-VL-Realtime">ModelScope</a></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="col fx">
+    <h3>SGLang</h3>
+    <p>SGLang officially supports MOSS-VL. For SGLang-based deployment and serving instructions, see <code>sglang/README.md</code>.</p>
+  </div>
+  <div class="cards fx">
+    <a class="card" href="https://github.com/OpenMOSS/MOSS-VL">
+      <div class="ct">GitHub Repository</div>
+      <div class="cd">Source code, inference and fine-tuning scripts, and full documentation.</div>
+    </a>
+    <a class="card" href="https://OpenMOSS.github.io/MOSS-VL-Demo/#/">
+      <div class="ct">Interactive Demo</div>
+      <div class="cd">Experience MOSS-VL's image and video understanding online.</div>
+    </a>
+    <a class="card" href="https://huggingface.co/spaces/OpenMOSS-Team/MOSS-VL">
+      <div class="ct">HuggingFace Space</div>
+      <div class="cd">Try it in your browser — no local deployment required.</div>
+    </a>
+  </div>
+</section>
+
+<hr class="rule">
+
+<!-- ================= ROADMAP ================= -->
+<section id="s-roadmap">
+  <div class="col fx">
+    <div class="eyebrow"><span class="n">09</span> Roadmap</div>
+    <h2>Achieved &amp; Upcoming</h2>
+  </div>
+  <div class="roadmap fx">
+    <div>
+      <h3>✅ Milestones Achieved</h3>
+      <ul>
+        <li>✅ <b>Core architecture:</b> Implemented Cross-attention Rotary Position Embedding (XRoPE).</li>
+        <li>✅ <b>High-performance infrastructure:</b> Integrated Megatron-LM and CUDA Flash Attention 3.</li>
+        <li>✅ <b>Model release:</b> Open-sourced the MOSS-VL-Base and MOSS-VL-Instruct models.</li>
+        <li>✅ <b>Model inference:</b> Released inference code supporting image and video understanding.</li>
+        <li>✅ <b>Real-time capability:</b> The dedicated real-time video understanding model <a class="inline" href="index.html">MOSS-VL-Realtime</a> has been released.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>🚀 Coming Soon</h3>
+      <ul>
+        <li>⬜ <b>Training engine:</b> The complete training code for MOSS-VL.</li>
+        <li>⬜ <b>RL post-training:</b> RLHF for the MOSS-VL series.</li>
+        <li>⬜ <b>Technical report:</b> A detailed technical report with experimental analysis.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="col fx" style="margin-top:2rem">
+    <div class="callout" style="margin-left:0;margin-right:0">
+      <span class="k">Next in the Series</span>
+      <ul>
+        <li>The second post in this series, <a class="inline" href="index.html"><b>MOSS-VL-Realtime</b></a>, has been released — taking video understanding from "watching recordings" to "watching live".</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<hr class="rule">
+
+<!-- ================= NEWS ================= -->
+<section id="s-news">
+  <div class="col fx">
+    <div class="eyebrow"><span class="n">10</span> News</div>
+    <h2>Project Updates</h2>
+    <ul class="news">
+      <li><span class="dt">2026/07/14</span><span>🚀 Released MOSS-VL-Realtime, together with the new MOSS-VL-Instruct-0708 and MOSS-VL-Base-0708.</span></li>
+      <li><span class="dt">2026/04/24</span><span>🚀 SGLang officially supports MOSS-VL; see sgl-project/sglang.</span></li>
+      <li><span class="dt">2026/04/22</span><span>🚀 Released SGLang-based inference support for MOSS-VL; 🤗 updated HuggingFace inference code to the latest version.</span></li>
+      <li><span class="dt">2026/04/08</span><span>🚀 Open-sourced MOSS-VL-Base-0408 and MOSS-VL-Instruct-0408.</span></li>
+      <li><span class="dt">2026/04/03</span><span>🏆 Completed all training stages of MOSS-VL (PT &amp; SFT).</span></li>
+      <li><span class="dt">2025/10/18</span><span>🔍 Kicked off the MOSS-VL project.</span></li>
+      <li><span class="dt">2025/09/30</span><span>✨ Finished training MOSS-Video-Preview.</span></li>
+    </ul>
+  </div>
+</section>
+
+<hr class="rule">
+
+<!-- ================= ACK & CITE ================= -->
+<section id="s-cite">
+  <div class="col fx">
+    <div class="eyebrow">Acknowledgements &amp; Citation</div>
+    <h2>Acknowledgements</h2>
+    <p>We sincerely thank <b>NVIDIA</b> for the Megatron-LM framework and the <b>Qwen team</b> for the powerful Qwen series of language models; these outstanding open-source works laid a solid foundation for our training infrastructure and core language model. We are also deeply grateful to the <b>SGLang team</b> for the high-performance SGLang inference and serving framework, which provides vital support for the efficient deployment of MOSS-VL.</p>
+    <h3>Citation</h3>
+  </div>
+  <div class="cite fx">
+<pre>@misc{moss_vl_2026,
+  title         = {{MOSS-VL Technical Report}},
+  author        = {OpenMOSS Team},
+  year          = {2026},
+  howpublished  = {\url{https://github.com/OpenMOSS/MOSS-VL}},
+  note          = {GitHub repository}
+}</pre>
+  </div>
+</section>
+
+<footer>
+  <span>© 2026 OpenMOSS · Apache-2.0</span>
+  <span>MOSS-VL series · Part 1 (Foundation models)</span>
+</footer>
+
+<script>
+/* reveal-on-scroll */
+const io = new IntersectionObserver(es => es.forEach(e => {
+  if (e.isIntersecting) { e.target.classList.add('in-view'); io.unobserve(e.target); }
+}), { threshold: 0, rootMargin: '0px 0px -10% 0px' });
+document.querySelectorAll('.fx').forEach(el => io.observe(el));
+</script>
+</body>
+</html>

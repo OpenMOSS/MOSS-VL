@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MOSS-VL · OpenMOSS [草稿 中文版]</title>
+<title>MOSS-VL · OpenMOSS</title>
 <style>
 /* ============================================================
-   MOSS-VL 基座模型 blog — 中文版 (CD-006 series)
+   MOSS-VL 基座模型 blog — 中文版
    Shares the MOSS-VL-Realtime blog design system so the two
    posts read as one series. Content adapted from README_zh.md.
    ============================================================ */
@@ -32,13 +32,6 @@
 html{scroll-behavior:smooth}
 body{background:var(--plane);color:var(--ink);font-family:var(--serif);
      font-size:1.0625rem;line-height:1.78;-webkit-font-smoothing:antialiased}
-
-/* ---------- draft ribbon ---------- */
-.draft-ribbon{position:relative;z-index:99;
-  background:repeating-linear-gradient(45deg,#fff8e6,#fff8e6 12px,#fff3d4 12px,#fff3d4 24px);
-  border-bottom:1px dashed #d8b95c;color:#6b5310;font-family:var(--sans);
-  font-size:.78rem;letter-spacing:.02em;text-align:center;padding:.45rem 1rem}
-.draft-ribbon strong{font-weight:700}
 
 /* ---------- layout helpers ---------- */
 .col{max-width:var(--col);margin:0 auto;padding:0 1.5rem}
@@ -228,8 +221,6 @@ footer{max-width:var(--wide);margin:5rem auto 0;padding:2rem 1.5rem 3rem;
 </head>
 <body>
 
-<div class="draft-ribbon"><strong>内部草稿 · 中文版</strong> — MOSS-VL 基座模型博客，内容整理自 <strong>README_zh.md</strong>，与 MOSS-VL-Realtime 同属一个系列。发布前请复核图表与链接。</div>
-
 <nav class="sticky-nav">
   <div class="nav-content">
     <div class="wordmark">OpenMOSS <span>/ MOSS-VL</span></div>
@@ -241,7 +232,7 @@ footer{max-width:var(--wide);margin:5rem auto 0;padding:2rem 1.5rem 3rem;
       <div style="width:1px;height:14px;background:var(--grid);margin:0 .5rem;"></div>
       <a href="https://github.com/OpenMOSS/MOSS-VL">GitHub</a>
       <a href="https://OpenMOSS.github.io/MOSS-VL-Demo/#/">Demo</a>
-      <span class="lang" title="双语策略待定"><b>中</b> | EN</span>
+      <span class="lang"><b>中</b> | <a href="moss-vl.html">EN</a></span>
     </div>
   </div>
 </nav>
@@ -676,6 +667,21 @@ bash mossvl_finetune/scripts/run_sft_lora.sh</pre>
           <td><a href="https://huggingface.co/OpenMOSS-Team/MOSS-VL-Instruct-0408">HuggingFace</a></td>
           <td><a href="https://modelscope.cn/models/openmoss/MOSS-VL-Instruct-0408">ModelScope</a></td>
         </tr>
+        <tr>
+          <td><b>MOSS-VL-Base-0708</b></td>
+          <td><a href="https://huggingface.co/OpenMOSS-Team/MOSS-VL-Base-0708">HuggingFace</a></td>
+          <td><a href="https://modelscope.cn/models/openmoss/MOSS-VL-Base-0708">ModelScope</a></td>
+        </tr>
+        <tr>
+          <td><b>MOSS-VL-Instruct-0708</b></td>
+          <td><a href="https://huggingface.co/OpenMOSS-Team/MOSS-VL-Instruct-0708">HuggingFace</a></td>
+          <td><a href="https://modelscope.cn/models/openmoss/MOSS-VL-Instruct-0708">ModelScope</a></td>
+        </tr>
+        <tr>
+          <td><b>MOSS-VL-Realtime</b></td>
+          <td><a href="https://huggingface.co/OpenMOSS-Team/MOSS-VL-Realtime">HuggingFace</a></td>
+          <td><a href="https://modelscope.cn/models/openmoss/MOSS-VL-Realtime">ModelScope</a></td>
+        </tr>
       </tbody>
     </table>
   </div>
@@ -715,13 +721,13 @@ bash mossvl_finetune/scripts/run_sft_lora.sh</pre>
         <li>✅ <b>高性能基础设施：</b>集成了 Megatron-LM 与 CUDA Flash Attention 3。</li>
         <li>✅ <b>模型发布：</b>已开源 MOSS-VL-Base 与 MOSS-VL-Instruct 模型。</li>
         <li>✅ <b>模型推理：</b>已发布支持图像与视频理解的推理代码。</li>
+        <li>✅ <b>实时能力：</b>专用的实时视频理解模型 <a class="inline" href="index_zh.html">MOSS-VL-Realtime</a> 已发布。</li>
       </ul>
     </div>
     <div>
       <h3>🚀 即将到来</h3>
       <ul>
         <li>⬜ <b>训练引擎：</b>MOSS-VL 的完整训练代码。</li>
-        <li>⬜ <b>实时能力：</b>专用的实时视频理解模型。</li>
         <li>⬜ <b>RL 后训练：</b>MOSS-VL 系列的人类反馈强化学习（RLHF）。</li>
         <li>⬜ <b>技术报告：</b>详尽的技术报告与实验分析。</li>
       </ul>
@@ -731,7 +737,7 @@ bash mossvl_finetune/scripts/run_sft_lora.sh</pre>
     <div class="callout" style="margin-left:0;margin-right:0">
       <span class="k">下一篇</span>
       <ul>
-        <li>本系列的第二篇 <a class="inline" href="index_zh.html"><b>MOSS-VL-Realtime</b></a> 已在路上——让视频理解从「看录像」走向「看直播」。</li>
+        <li>本系列的第二篇 <a class="inline" href="index_zh.html"><b>MOSS-VL-Realtime</b></a> 已经发布——让视频理解从「看录像」走向「看直播」。</li>
       </ul>
     </div>
   </div>
@@ -745,6 +751,7 @@ bash mossvl_finetune/scripts/run_sft_lora.sh</pre>
     <div class="eyebrow"><span class="n">10</span> 新闻</div>
     <h2>项目动态</h2>
     <ul class="news">
+      <li><span class="dt">2026/07/14</span><span>🚀 发布 MOSS-VL-Realtime，同时发布全新的 MOSS-VL-Instruct-0708 与 MOSS-VL-Base-0708。</span></li>
       <li><span class="dt">2026/04/24</span><span>🚀 SGLang 官方已正式支持 MOSS-VL，详见 sgl-project/sglang。</span></li>
       <li><span class="dt">2026/04/22</span><span>🚀 推出基于 SGLang 的 MOSS-VL 推理支持；🤗 HuggingFace 推理代码更新至最新版本。</span></li>
       <li><span class="dt">2026/04/08</span><span>🚀 MOSS-VL-Base-0408 与 MOSS-VL-Instruct-0408 正式开源。</span></li>
@@ -778,7 +785,7 @@ bash mossvl_finetune/scripts/run_sft_lora.sh</pre>
 
 <footer>
   <span>© 2026 OpenMOSS · Apache-2.0</span>
-  <span>CD-006 blog · MOSS-VL 系列 · 第一篇（基座模型）· 中文版草稿</span>
+  <span>MOSS-VL 系列 · 第一篇（基座模型）</span>
 </footer>
 
 <script>
