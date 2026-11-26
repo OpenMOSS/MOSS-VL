@@ -3,6 +3,8 @@
 </p>
 
 <p align="center">
+        🌐 <a href="https://www.moss.cn/models/moss-vl-realtime"><b>官网</b></a>（<a href="https://www.moss.cn/models/moss-vl-realtime">Realtime</a> · <a href="https://www.moss.cn/models/moss-vl">MOSS-VL</a>）&nbsp&nbsp | &nbsp&nbsp⚡ <a href="https://platform.moss.cn/docs/scenarios/vl-realtime"><b>MOSS API</b></a>（<a href="https://platform.moss.cn/docs/scenarios/vl-realtime">Realtime</a> · <a href="https://platform.moss.cn/docs/scenarios/image-video-understanding">MOSS-VL</a>）
+<br>
         💻 <a href="https://github.com/OpenMOSS/MOSS-VL"><b>GitHub</b></a>&nbsp&nbsp | &nbsp&nbsp🤗 <a href="https://huggingface.co/collections/OpenMOSS-Team/moss-vl">Hugging Face</a>&nbsp&nbsp | &nbsp&nbsp🤖 <a href="https://modelscope.cn/collections/openmoss/MOSS-VL">ModelScope</a>&nbsp&nbsp | &nbsp&nbsp📑 <a href="https://openmoss.ai/MOSS-VL/index_zh.html">Blog</a>&nbsp&nbsp | &nbsp&nbsp📚 <a href="https://arxiv.org/abs/2608.15045">Paper</a>
 <br>
 🚀 <a href="https://huggingface.co/spaces/OpenMOSS-Team/MOSS-VL">HF Space</a>&nbsp&nbsp | &nbsp&nbsp💬 <a href="assets/feishu.jpg">Feishu (飞书)</a>&nbsp&nbsp | &nbsp&nbsp🫨 <a href="https://discord.gg/JBZEkJ4Egj">Discord</a>&nbsp&nbsp | &nbsp&nbsp📜 <a href="./LICENSE">License</a>
@@ -23,7 +25,7 @@ https://github.com/user-attachments/assets/678ec713-0e01-4792-a5b3-c72e483c4d5f
 
 # MOSS-VL
 
-**MOSS-VL** 是一个基于统一**交叉注意力**（Cross-Attention）架构、专注于长时、实时视频理解的开源模型系列，三个模型均为 11B、开放权重。
+**MOSS-VL** 是由[模思智能](https://www.moss.cn/)、[OpenMOSS](https://openmoss.ai/) 和上海创智学院开源发布的模型系列，基于统一**交叉注意力**（Cross-Attention）架构，专注于长时、实时视频理解，三个模型均为 11B、开放权重。
 
 *   **`MOSS-VL-Realtime`**：支持在持续视频流中进行**实时交互**，可随时打断、即问即答，并能自主判断何时开口回应、何时继续观察。
 *   **`MOSS-VL-Instruct`**：专为**离线场景**设计，尤其擅长复杂的长视频内容理解与深度对话。
@@ -59,7 +61,7 @@ https://github.com/user-attachments/assets/678ec713-0e01-4792-a5b3-c72e483c4d5f
 - **2026/08/28**: 📋 公开 MOSS-VL 训练使用的[开源数据集列表](docs/open_source_datasets.md)。
 - **2026/08/21**: 🤝 MOSS-VL 已正式接入 [ms-swift](https://github.com/modelscope/ms-swift)，现可通过 `swift infer` 进行图像/视频推理，并通过 `swift sft` 进行 LoRA 与全参数微调。详见 [PR #9944](https://github.com/modelscope/ms-swift/pull/9944)。
 - **2026/08/15**: 📚 [MOSS-VL 技术报告](https://arxiv.org/abs/2608.15045)已在 arXiv 发布，系统介绍模型架构、训练课程、实时推理系统，以及完整的离线与流式评测结果。
-- **2026/08/14**: 🤝 MOSS-VL 已接入 [LlamaFactory](https://github.com/hiyouga/LlamaFactory) 主线，LoRA 与全参数微调工作流现已开箱即用。详见[中文教程](https://blog.llamafactory.net/posts/moss_vl_finetuning/)或[英文教程](https://blog.llamafactory.net/en/posts/moss_vl_finetuning/)，也可参阅[模思智能博客](https://mosi.cn/blog/moss-vl-llamafactory)。
+- **2026/08/14**: 🤝 MOSS-VL 已接入 [LlamaFactory](https://github.com/hiyouga/LlamaFactory) 主线，LoRA 与全参数微调工作流现已开箱即用。详见[中文教程](https://blog.llamafactory.net/posts/moss_vl_finetuning/)或[英文教程](https://blog.llamafactory.net/en/posts/moss_vl_finetuning/)，也可参阅[模思智能博客](https://www.moss.cn/blog/moss-vl-llamafactory)。
 - **2026/08/11**: ⚡ 发布 MOSS-VL 的 24 GiB 量化模型，Instruct-0708 与 Realtime 均提供 FP8 和 NF4 两种版本：**MOSS-VL-Instruct-0708-FP8**（[Hugging Face](https://huggingface.co/OpenMOSS-Team/MOSS-VL-Instruct-0708-FP8) | [ModelScope](https://modelscope.cn/models/openmoss/MOSS-VL-Instruct-0708-FP8)）、**MOSS-VL-Instruct-0708-NF4**（[Hugging Face](https://huggingface.co/OpenMOSS-Team/MOSS-VL-Instruct-0708-NF4) | [ModelScope](https://www.modelscope.cn/models/openmoss/MOSS-VL-Instruct-0708-NF4)）、**MOSS-VL-Realtime-FP8**（[Hugging Face](https://huggingface.co/OpenMOSS-Team/MOSS-VL-Realtime-FP8) | [ModelScope](https://www.modelscope.cn/models/openmoss/MOSS-VL-Realtime-FP8)）和 **MOSS-VL-Realtime-NF4**（[Hugging Face](https://huggingface.co/OpenMOSS-Team/MOSS-VL-Realtime-NF4) | [ModelScope](https://modelscope.cn/models/openmoss/MOSS-VL-Realtime-NF4)），支持在单张 24 GB NVIDIA GPU 上高效推理。
 - **2026/07/14**: 🏆 MOSS-VL-Realtime 在 **PA@OmniMMI** 上取得 **66.0**，并获 [OmniMMI 官方仓库](https://github.com/OmniMMI/OmniMMI)祝贺。
 - **2026/07/14**: 🚀 发布 **[MOSS-VL-Realtime](https://huggingface.co/OpenMOSS-Team/MOSS-VL-Realtime)**，面向持续视频流的实时视频理解；同时发布全新的 **[MOSS-VL-Instruct-0708](https://huggingface.co/OpenMOSS-Team/MOSS-VL-Instruct-0708)** 与 **[MOSS-VL-Base-0708](https://huggingface.co/OpenMOSS-Team/MOSS-VL-Base-0708)**。
@@ -266,5 +268,5 @@ MOSS-VL 也已适配主流微调框架 [LLaMA-Factory](https://github.com/hiyoug
 </a>
 
 <p align="center">
-Built with ❤️ by the <b>OpenMOSS Team</b>
+Built with ❤️ by <b>OpenMOSS</b>
 </p>
