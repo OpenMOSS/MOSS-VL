@@ -354,7 +354,7 @@ project or its current technical report.
 
 @misc{moss_vl_2026,
   title        = {{MOSS-VL Technical Report}},
-  author       = {{OpenMOSS Team}},
+  author       = {{OpenMOSS}},
   year         = {2026},
   howpublished = {\url{https://github.com/OpenMOSS/MOSS-VL}},
   note         = {GitHub repository}
