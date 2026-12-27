@@ -450,7 +450,10 @@ def run_online_inference(args: argparse.Namespace) -> None:
             top_p=args.top_p,
         )
 
-    input_queue: "queue.Queue[dict]" = queue.Queue()
+    event_script = getattr(args, "dataset_event_script", None)
+    # Bound decoded frames waiting for online_generate, in addition to the
+    # model's own frame queue. Live sources keep their existing handoff.
+    input_queue: "queue.Queue[dict]" = queue.Queue(maxsize=args.frame_queue_size if event_script else 0)
     output_queue: "queue.Queue[str]" = queue.Queue()
     stop_event = Event()
     source_done = Event()
@@ -471,26 +474,37 @@ def run_online_inference(args: argparse.Namespace) -> None:
         except BaseException as exc:
             online_errors.append(exc)
 
+    def put_input(payload: Dict[str, Any], *, shutdown_deadline: float | None = None) -> bool:
+        # A failed consumer must not leave either the producer or the final
+        # stop message blocked on a full queue.
+        while online_worker.is_alive():
+            if shutdown_deadline is None:
+                if stop_event.is_set():
+                    break
+            elif time.monotonic() >= shutdown_deadline:
+                break
+            try:
+                input_queue.put(payload, timeout=0.1)
+                return True
+            except queue.Full:
+                continue
+        return False
+
     def feed_frames() -> None:
         sent_prompt_frame = False
 
-        def submit_frame(frame: VideoFrame, prompt: str | None = None, drop_oldest: bool = True) -> None:
+        def submit_frame(frame: VideoFrame, prompt: str | None = None, drop_oldest: bool = True) -> bool:
             payload: Dict[str, Any] = {"frame": frame.image, "timestamp": frame.timestamp}
             if prompt:
                 payload["prompt"] = prompt
                 payload["drop_oldest"] = drop_oldest
-            input_queue.put(payload)
+            if not put_input(payload):
+                return False
             stats["sent"] += 1
+            return True
 
         def feed_dataset_script(event_script: list[Dict[str, Any]]) -> None:
             frame_iter = iter(build_source(args, stop_event))
-            frame_cache: list[VideoFrame] = []
-
-            def get_frame(frame_index: int) -> VideoFrame:
-                while len(frame_cache) <= frame_index:
-                    frame_cache.append(next(frame_iter))
-                return frame_cache[frame_index]
-
             frames_sent = 0
             prompt_events = 0
             total_frames = len(getattr(args, "dataset_timestamps", []) or [])
@@ -499,34 +513,36 @@ def run_online_inference(args: argparse.Namespace) -> None:
                     break
                 event_type = event.get("type")
                 if event_type == "frames":
-                    start_index = int(event.get("start", frames_sent))
-                    count = int(event.get("count", 0))
-                    end_index = min(start_index + count, total_frames)
-                    for frame_index in range(start_index, end_index):
+                    # build_qz_realtime_script emits contiguous spans in source
+                    # order. A consumed frame will never be referenced again.
+                    count = min(event["count"], total_frames - frames_sent)
+                    for _ in range(count):
                         if stop_event.is_set():
                             break
-                        submit_frame(get_frame(frame_index))
+                        if not submit_frame(next(frame_iter)):
+                            return
                         frames_sent += 1
                     continue
                 if event_type == "prompt":
                     prompt = str(event.get("prompt") or "")
                     if prompt:
-                        input_queue.put({"prompt": prompt, "drop_oldest": False})
+                        if not put_input({"prompt": prompt, "drop_oldest": False}):
+                            return
                         prompt_events += 1
             stats["script_prompts"] = prompt_events
 
         try:
-            event_script = getattr(args, "dataset_event_script", None)
             if event_script:
                 feed_dataset_script(event_script)
                 return
 
             for frame in build_source(args, stop_event):
                 if args.prompt_frame_first and args.prompt and not sent_prompt_frame:
-                    submit_frame(frame, args.prompt, drop_oldest=False)
+                    if not submit_frame(frame, args.prompt, drop_oldest=False):
+                        break
                     sent_prompt_frame = True
-                else:
-                    submit_frame(frame)
+                elif not submit_frame(frame):
+                    break
         except BaseException as exc:
             producer_errors.append(exc)
         finally:
@@ -557,10 +573,8 @@ def run_online_inference(args: argparse.Namespace) -> None:
     )
     try:
         while True:
-            if producer_errors:
-                raise RuntimeError("Frame source failed") from producer_errors[0]
-            if online_errors:
-                raise RuntimeError("Model online_generate failed") from online_errors[0]
+            if producer_errors or online_errors:
+                break
 
             try:
                 chunk = output_queue.get(timeout=0.1)
@@ -595,8 +609,9 @@ def run_online_inference(args: argparse.Namespace) -> None:
     finally:
         stop_event.set()
         producer.join(timeout=2.0)
-        input_queue.put({"stop_online_generate": True})
-        online_worker.join(timeout=30.0)
+        deadline = time.monotonic() + 30.0
+        put_input({"stop_online_generate": True}, shutdown_deadline=deadline)
+        online_worker.join(timeout=max(0.0, deadline - time.monotonic()))
         while True:
             try:
                 chunk = output_queue.get_nowait()
@@ -606,6 +621,11 @@ def run_online_inference(args: argparse.Namespace) -> None:
         if online_worker.is_alive() and active_error is None and not interrupted:
             raise TimeoutError("model.online_generate did not stop before the timeout")
 
+    if not interrupted:
+        if producer_errors:
+            raise RuntimeError("Frame source failed") from producer_errors[0]
+        if online_errors:
+            raise RuntimeError("Model online_generate failed") from online_errors[0]
     print(f"\nframes_sent={stats['sent']}", file=sys.stderr)
 
 
