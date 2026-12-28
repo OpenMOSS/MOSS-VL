@@ -182,7 +182,14 @@ def parse_args() -> argparse.Namespace:
     )
     parser.set_defaults(prompt_frame_first=False)
     parser.add_argument("--system-prompt", default=DEFAULT_BOARD_REALTIME_SYSTEM_PROMPT)
-    parser.add_argument("--frame-queue-size", type=int, default=256)
+    parser.add_argument(
+        "--input-queue-size", type=int, default=4,
+        help="Maximum decoded events waiting for the CLI during scripted JSONL replay.",
+    )
+    parser.add_argument(
+        "--frame-queue-size", type=int, default=256,
+        help="Maximum pending frames inside the model session.",
+    )
     parser.add_argument("--drain-seconds", type=float, default=15.0)
     parser.add_argument("--max-new-tokens", type=int, default=4096)
     parser.add_argument("--max-tokens-per-second", type=int, default=12)
@@ -223,6 +230,8 @@ def parse_args() -> argparse.Namespace:
         parser.error("--playback-speed must be non-negative")
     if args.max_frames < 0:
         parser.error("--max-frames must be non-negative")
+    if args.input_queue_size < 1:
+        parser.error("--input-queue-size must be at least 1")
     if args.frame_queue_size < 1:
         parser.error("--frame-queue-size must be at least 1")
     if args.drain_seconds <= 0:
@@ -386,15 +395,9 @@ def load_model(checkpoint: str, args: argparse.Namespace):
         attn_implementation=device_utils.resolve_attn_impl(args.attention_backend),
     )
     model.eval()
-    missing_interfaces = [
-        name
-        for name in ("create_realtime_session", "online_generate")
-        if not callable(getattr(model, name, None))
-    ]
-    if missing_interfaces:
-        missing = ", ".join(missing_interfaces)
+    if not callable(getattr(model, "create_realtime_session", None)):
         raise RuntimeError(
-            f"The checkpoint does not expose {missing}. "
+            "The checkpoint does not expose create_realtime_session. "
             "Use the MOSS-VL streaming final release model code."
         )
     return model, processor
@@ -436,6 +439,16 @@ def run_source_dry_run(args: argparse.Namespace) -> None:
     print(f"dry-run complete: frames={count} wall_time={time.monotonic() - started_at:.3f}s")
 
 
+class _InputQueue(queue.Queue):
+    """Count waiting input events under the queue lock, before consumers can drain them."""
+
+    peak: int = 0
+
+    def _put(self, item) -> None:
+        super()._put(item)
+        self.peak = max(self.peak, self._qsize())
+
+
 def run_online_inference(args: argparse.Namespace) -> None:
     model, processor = load_model(args.checkpoint, args)
     generate_kwargs = {
@@ -451,182 +464,144 @@ def run_online_inference(args: argparse.Namespace) -> None:
         )
 
     event_script = getattr(args, "dataset_event_script", None)
-    # Bound decoded frames waiting for online_generate, in addition to the
-    # model's own frame queue. Live sources keep their existing handoff.
-    input_queue: "queue.Queue[dict]" = queue.Queue(maxsize=args.frame_queue_size if event_script else 0)
-    output_queue: "queue.Queue[str]" = queue.Queue()
+    # Only scripted replay uses producer backpressure. Preserve live source pacing.
+    inputs = _InputQueue(maxsize=args.input_queue_size if event_script else 0)
     stop_event = Event()
     source_done = Event()
     producer_errors = []
-    online_errors = []
-    stats = {"sent": 0}
 
-    def run_model_online() -> None:
-        try:
-            model.online_generate(
-                processor,
-                input_queue,
-                output_queue,
-                frame_queue_size=args.frame_queue_size,
-                max_tokens_per_turn=args.max_tokens_per_second,
-                **generate_kwargs,
-            )
-        except BaseException as exc:
-            online_errors.append(exc)
-
-    def put_input(payload: Dict[str, Any], *, shutdown_deadline: float | None = None) -> bool:
-        # A failed consumer must not leave either the producer or the final
-        # stop message blocked on a full queue.
-        while online_worker.is_alive():
-            if shutdown_deadline is None:
-                if stop_event.is_set():
-                    break
-            elif time.monotonic() >= shutdown_deadline:
-                break
+    def put_input(frame: VideoFrame | None, prompt: str | None = None) -> bool:
+        while not stop_event.is_set():
             try:
-                input_queue.put(payload, timeout=0.1)
+                inputs.put((frame, prompt), timeout=0.1)
                 return True
             except queue.Full:
                 continue
         return False
 
     def feed_frames() -> None:
-        sent_prompt_frame = False
-
-        def submit_frame(frame: VideoFrame, prompt: str | None = None, drop_oldest: bool = True) -> bool:
-            payload: Dict[str, Any] = {"frame": frame.image, "timestamp": frame.timestamp}
-            if prompt:
-                payload["prompt"] = prompt
-                payload["drop_oldest"] = drop_oldest
-            if not put_input(payload):
-                return False
-            stats["sent"] += 1
-            return True
-
-        def feed_dataset_script(event_script: list[Dict[str, Any]]) -> None:
-            frame_iter = iter(build_source(args, stop_event))
-            frames_sent = 0
-            prompt_events = 0
-            total_frames = len(getattr(args, "dataset_timestamps", []) or [])
-            for event in event_script:
-                if stop_event.is_set():
-                    break
-                event_type = event.get("type")
-                if event_type == "frames":
-                    # build_qz_realtime_script emits contiguous spans in source
-                    # order. A consumed frame will never be referenced again.
-                    count = min(event["count"], total_frames - frames_sent)
-                    for _ in range(count):
-                        if stop_event.is_set():
-                            break
-                        if not submit_frame(next(frame_iter)):
-                            return
-                        frames_sent += 1
-                    continue
-                if event_type == "prompt":
-                    prompt = str(event.get("prompt") or "")
-                    if prompt:
-                        if not put_input({"prompt": prompt, "drop_oldest": False}):
-                            return
-                        prompt_events += 1
-            stats["script_prompts"] = prompt_events
-
         try:
-            if event_script:
-                feed_dataset_script(event_script)
+            frames = iter(build_source(args, stop_event))
+            if not event_script:
+                prompt = args.prompt if args.prompt_frame_first else None
+                for frame in frames:
+                    if not put_input(frame, prompt):
+                        return
+                    prompt = None
                 return
 
-            for frame in build_source(args, stop_event):
-                if args.prompt_frame_first and args.prompt and not sent_prompt_frame:
-                    if not submit_frame(frame, args.prompt, drop_oldest=False):
-                        break
-                    sent_prompt_frame = True
-                elif not submit_frame(frame):
-                    break
+            # build_qz_realtime_script emits contiguous spans. Never cache old images.
+            total = len(args.dataset_timestamps)
+            cursor = 0
+            for event in event_script:
+                if stop_event.is_set():
+                    return
+                if event["type"] == "prompt":
+                    if not put_input(None, event["prompt"]):
+                        return
+                    continue
+                if event["start"] != cursor:
+                    raise ValueError("Dataset frame spans must be contiguous")
+                end = cursor + event["count"]
+                for _ in range(cursor, min(end, total)):
+                    if stop_event.is_set() or not put_input(next(frames)):
+                        return
+                cursor = end
         except BaseException as exc:
             producer_errors.append(exc)
         finally:
             source_done.set()
 
-    online_worker = Thread(target=run_model_online, name="mossvl-online-generate", daemon=True)
-    online_worker.start()
-    input_queue.put(
-        {
-            "initial_prompt": "" if args.prompt_frame_first else args.prompt,
-            "system_prompt": args.system_prompt,
-            "frame_queue_size": args.frame_queue_size,
-            "max_tokens_per_turn": args.max_tokens_per_second,
-        }
+    # The queue-style online_generate wrapper discards drop notifications and
+    # serializes exceptions as ordinary text. Use the same public session as --serve.
+    session = model.create_realtime_session(
+        processor,
+        initial_prompt="" if args.prompt_frame_first else args.prompt,
+        system_prompt=args.system_prompt,
+        frame_queue_size=args.frame_queue_size,
+        max_tokens_per_turn=args.max_tokens_per_second,
+        **generate_kwargs,
     )
+
+    def drain_output(timeout: float = 0.0) -> bool:
+        chunk = session.poll_output(timeout=timeout)
+        if chunk is None:
+            return False
+        while chunk is not None:
+            render_output(chunk, args.raw_output, args.show_silence)
+            chunk = session.poll_output(timeout=0.0)
+        return True
 
     producer = Thread(target=feed_frames, name="mossvl-frame-source", daemon=True)
-    producer.start()
-    source_done_at = None
-    last_output_at = time.monotonic()
-    interrupted = False
-    active_error = None
-
+    sent = dropped = prompts = 0
+    drain_start = None
+    failed = False
     print(
-        f"source={args.source} sample_fps={args.sample_fps} "
-        f"playback_speed={args.playback_speed}",
+        f"source={args.source} sample_fps={args.sample_fps} playback_speed={args.playback_speed} "
+        f"input_queue_size={inputs.maxsize} frame_queue_size={args.frame_queue_size}",
         file=sys.stderr,
     )
+    session.start()
     try:
+        producer.start()
         while True:
-            if producer_errors or online_errors:
-                break
+            if producer_errors:
+                raise RuntimeError("Frame source failed") from producer_errors[0]
 
-            try:
-                chunk = output_queue.get(timeout=0.1)
-            except queue.Empty:
-                chunk = None
-
-            now = time.monotonic()
-            saw_silence = False
-            if chunk is not None:
-                last_output_at = now
-                saw_silence = render_output(chunk, args.raw_output, args.show_silence)
-
-            if source_done.is_set():
-                if source_done_at is None:
-                    source_done_at = now
-                # Match the board backend: <|silence|> completes a frame, but it
-                # does not close the realtime session. Keep polling for the full
-                # drain window so late non-silence output is not cut off.
-                if now - max(source_done_at, last_output_at) >= args.drain_seconds:
+            # Only start draining after the last queued input has reached the session.
+            if source_done.is_set() and inputs.empty():
+                if drain_start is None:
+                    drain_start = time.monotonic()
+                if drain_output(timeout=0.05):
+                    drain_start = time.monotonic()
+                # Silence completes a frame. Allow time for late responses.
+                if time.monotonic() - drain_start >= args.drain_seconds:
                     break
             else:
-                source_done_at = None
-
-            if not online_worker.is_alive() and source_done.is_set():
-                break
+                try:
+                    frame, prompt = inputs.get(timeout=0.05)
+                except queue.Empty:
+                    pass
+                else:
+                    if frame is None:
+                        session.push_prompt(prompt)
+                        prompts += 1
+                    else:
+                        if prompt:
+                            evicted = session.push_prompt_frame(
+                                prompt, frame.image, frame.timestamp, drop_oldest=False
+                            )
+                        else:
+                            evicted = session.push_frame(frame.image, timestamp=frame.timestamp)
+                        dropped += int(evicted)
+                        sent += 1
+                        del frame
+                drain_output()
+            if not session.active:
+                raise RuntimeError("Realtime session stopped before shutdown")
     except KeyboardInterrupt:
-        interrupted = True
         print("\nInterrupted.", file=sys.stderr)
-    except BaseException as exc:
-        active_error = exc
+    except BaseException:
+        failed = True
         raise
     finally:
         stop_event.set()
-        producer.join(timeout=2.0)
-        deadline = time.monotonic() + 30.0
-        put_input({"stop_online_generate": True}, shutdown_deadline=deadline)
-        online_worker.join(timeout=max(0.0, deadline - time.monotonic()))
-        while True:
-            try:
-                chunk = output_queue.get_nowait()
-            except queue.Empty:
-                break
-            render_output(chunk, args.raw_output, args.show_silence)
-        if online_worker.is_alive() and active_error is None and not interrupted:
-            raise TimeoutError("model.online_generate did not stop before the timeout")
-
-    if not interrupted:
-        if producer_errors:
-            raise RuntimeError("Frame source failed") from producer_errors[0]
-        if online_errors:
-            raise RuntimeError("Model online_generate failed") from online_errors[0]
-    print(f"\nframes_sent={stats['sent']}", file=sys.stderr)
+        if producer.ident is not None:
+            producer.join(timeout=2.0)
+        try:
+            session.close(timeout=30.0)
+            drain_output()
+        except Exception as exc:
+            if not failed:
+                raise
+            print(f"Session cleanup also failed: {exc}", file=sys.stderr)
+        finally:
+            print(
+                f"\nframes_sent={sent} frames_dropped={dropped} "
+                f"pending_frames={session.pending_frames} input_queue_peak={inputs.peak} "
+                f"script_prompts={prompts}",
+                file=sys.stderr,
+            )
 
 
 def decode_frame_bytes(raw: bytes) -> Image.Image:

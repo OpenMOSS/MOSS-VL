@@ -126,7 +126,9 @@ CUDA_VISIBLE_DEVICES=0 python inference/realtime/run_online_inference.py \
 
 此外还支持流式 JSONL 样例、摄像头、屏幕采集和合成视频源。完整 CLI、输入格式和 WebSocket 协议请参阅 [`inference/realtime/README.md`](./inference/realtime/README.md)。
 
-生产环境多路实时推流推荐使用 [`third_party/sglang-omni/`](./third_party/sglang-omni/) 中的 SGLang-Omni 特化后端：支持动态多会话调度与数据并行多副本，实时推理吞吐大幅提升。配套的完整交互 Demo（前后端实现、内置记忆系统、ASR/TTS 语音输入输出）见 [`third_party/realtime-demo/`](./third_party/realtime-demo/)。
+按 JSONL 脚本回放时，可用 `--input-queue-size` 控制预读量，默认 4 个事件。模型内部的 `--frame-queue-size` 独立设置，默认 256 帧。队列峰值和丢帧计数见[回放诊断说明](./inference/realtime/README.md#replay-queues-and-diagnostics)。
+
+生产环境推荐使用 [SGLang-Omni Realtime](https://github.com/fnlp-vision/sglang-omni-realtime)。仓库[内置的后端](./third_party/sglang-omni/)支持动态多会话调度和数据并行多副本。配套的完整交互 Demo（前后端实现、内置记忆系统、ASR/TTS 语音输入输出）见 [`third_party/realtime-demo/`](./third_party/realtime-demo/)。
 
 ### 离线推理
 

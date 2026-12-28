@@ -1,7 +1,7 @@
 # Realtime Inference
 
 This directory contains ready-to-run realtime inference and deployment examples for MOSS-VL.
-The entry point supports timestamped frame-by-frame inference through the model APIs:
+The CLI and WebSocket service use the checkpoint's session API for timestamped frames. The checkpoint also exposes a queue-based API for custom workers.
 
 - `model.create_realtime_session(...)` for direct session control
 - `model.online_generate(...)` for queue-based inference workers
@@ -18,7 +18,7 @@ Supported input sources include:
 
 ## High-Performance Serving with SGLang-Omni
 
-The scripts in this directory are a reference implementation built directly on the Hugging Face runtime: one model process serves one active realtime session. For production deployments that must serve many concurrent realtime streams, use the specialized backend packaged in [`../../third_party/sglang-omni/`](../../third_party/sglang-omni/), a snapshot of [fnlp-vision/sglang-omni-realtime](https://github.com/fnlp-vision/sglang-omni-realtime):
+The scripts in this directory are a reference implementation built directly on the Hugging Face runtime: one model process serves one active realtime session. For production streaming we recommend [SGLang-Omni Realtime](https://github.com/fnlp-vision/sglang-omni-realtime). This repository includes a copy in [`../../third_party/sglang-omni/`](../../third_party/sglang-omni/).
 
 - **Multi-stream concurrency**: dynamic multi-session scheduling serves several realtime video streams per replica (4 sessions by default), and data-parallel replicas (`--dp-size`) scale throughput further; tensor parallelism is also supported.
 - **Substantially faster inference**: incremental visual features and KV caching, decode CUDA Graphs, a 60-second sliding visual KV window, and bounded input queues.
@@ -34,7 +34,7 @@ By default, `run_online_inference.py` loads the public Hugging Face checkpoint:
 OpenMOSS-Team/MOSS-VL-Realtime
 ```
 
-A local checkpoint or a different Hugging Face model ID can be selected with `--checkpoint`. The checkpoint must expose `create_realtime_session(...)` and `online_generate(...)` in its remote modeling code.
+A local checkpoint or a different Hugging Face model ID can be selected with `--checkpoint`. The CLI and service require `create_realtime_session(...)` in the checkpoint's modeling code.
 
 ## Run
 
@@ -256,6 +256,24 @@ Use `--no-realtime-template` to ignore the assistant placeholder script and repl
 
 Relative video paths are resolved relative to the JSONL file location when supported by the record.
 
+## Replay queues and diagnostics
+
+For scripted JSONL replay, `--input-queue-size 4` lets the decoder queue up to four events ahead of the CLI. Frames and follow-up prompts each occupy one slot. A full queue pauses the producer. Decoder batches and model buffers consume additional memory. The CLI keeps the existing unbounded handoff for other sources, including `--no-realtime-template`.
+
+`--frame-queue-size 256` independently controls the model session. The released HF model can evict the oldest queued frame when it falls behind. Lower the input queue size to limit read-ahead without shrinking the model queue.
+
+The CLI writes the queue settings and a final summary to stderr. Example output for a replay with one follow-up question:
+
+```text
+frames_sent=18 frames_dropped=0 pending_frames=0 input_queue_peak=1 script_prompts=1
+```
+
+- `frames_sent` counts frames submitted to the session. `frames_dropped` counts evictions reported by the session.
+- `pending_frames` counts frames still queued in the session at shutdown. Neither counter confirms forward completion.
+- `input_queue_peak` counts the most events waiting in the CLI queue at once. `script_prompts` excludes the initial prompt.
+
+If drops occur, check the playback rate and model throughput. A larger model queue may absorb bursts at the cost of memory and latency. Source and model failures propagate as exceptions and cause a nonzero CLI exit. Generated text stays on stdout.
+
 ## Generation Options
 
 Common options include:
@@ -263,7 +281,8 @@ Common options include:
 - `--max-frames`: maximum streamed frames; `0` means no cap
 - `--sample-fps`: sampling rate for ordinary video, camera, screen, and synthetic sources
 - `--playback-speed`: wall-clock replay speed; the default `1` preserves realtime model behavior
-- `--frame-queue-size`: maximum pending frame events
+- `--input-queue-size` sets the scripted replay queue capacity (default 4).
+- `--frame-queue-size` sets the session frame capacity (default 256).
 - `--max-tokens-per-second`: model token pacing
 - `--max-new-tokens`: generation limit
 - `--do-sample`, `--temperature`, `--top-k`, and `--top-p`: sampling controls

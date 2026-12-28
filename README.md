@@ -126,7 +126,9 @@ Keep `--playback-speed 1` for model inference so frames arrive on the original t
 
 It also supports streaming JSONL samples, cameras, screen capture, and synthetic sources. See [`inference/realtime/README.md`](./inference/realtime/README.md) for the complete CLI, input format, and WebSocket protocol.
 
-For production multi-stream serving, use the specialized SGLang-Omni backend in [`third_party/sglang-omni/`](./third_party/sglang-omni/): dynamic multi-session scheduling and data-parallel replicas deliver substantially higher realtime throughput. A complete full-stack demo — browser frontend, service backend, built-in memory system, and ASR/TTS voice input and output — is packaged in [`third_party/realtime-demo/`](./third_party/realtime-demo/).
+For scripted JSONL replay, use `--input-queue-size` to limit read-ahead independently of the model's `--frame-queue-size`. See [replay diagnostics](./inference/realtime/README.md#replay-queues-and-diagnostics) for queue and frame drop counters.
+
+For production streaming we recommend [SGLang-Omni Realtime](https://github.com/fnlp-vision/sglang-omni-realtime). The [bundled backend](./third_party/sglang-omni/) supports dynamic multi-session scheduling and data-parallel replicas. A complete full-stack demo — browser frontend, service backend, built-in memory system, and ASR/TTS voice input and output — is packaged in [`third_party/realtime-demo/`](./third_party/realtime-demo/).
 
 ### Offline Inference
 
